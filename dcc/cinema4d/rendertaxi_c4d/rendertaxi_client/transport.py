@@ -124,6 +124,11 @@ def _ssl_context() -> ssl.SSLContext:
     Reihenfolge: ``certifi``, wenn der Host es mitbringt (Blender); sonst die
     Standardpfade des Pythons; kennt der keine Zertifizierungsstelle, die
     Liste des Systems (macOS ``/etc/ssl/cert.pem``).
+
+    Nennt der Kontext seine Zertifikatszahl nicht (``truststore`` in Rhino 9
+    wirft ``NotImplementedError``), prüft er über den Systemspeicher: dann
+    wird nichts nachgeladen und der Kontext unverändert zurückgegeben. Die
+    Prüfung bleibt in jedem Fall an.
     """
     context = ssl.create_default_context()
     try:
@@ -132,7 +137,11 @@ def _ssl_context() -> ssl.SSLContext:
         context.load_verify_locations(certifi.where())
     except (ImportError, OSError):
         pass
-    if not context.cert_store_stats().get("x509_ca"):
+    try:
+        known = context.cert_store_stats().get("x509_ca")
+    except (NotImplementedError, AttributeError):
+        return context
+    if not known:
         for path in _SYSTEM_CA_FILES:
             if os.path.isfile(path):
                 try:

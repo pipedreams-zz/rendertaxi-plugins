@@ -1,4 +1,4 @@
-# rendertaxi.ai für Blender 4.5 LTS, 5.1 und 5.2 LTS
+# rendertaxi.ai für Blender 4.5 LTS, 5.1, 5.2 LTS und 5.3
 
 Die Extension übergibt die **aktuelle Ansicht** oder das **gerenderte Bild**
 an rendertaxi.ai — auf Wunsch zusammen mit dem **Modell** und der Kamera —,
@@ -8,7 +8,7 @@ Ergebnisbearbeitung bleiben in der Webanwendung.
 
 ## Installation
 
-Voraussetzung: Blender 4.5 LTS, 5.1 oder 5.2 LTS (macOS, Windows, Linux) — ab
+Voraussetzung: Blender 4.5 LTS, 5.1, 5.2 LTS oder 5.3 (macOS, Windows, Linux) — ab
 Extension 0.5.0; ältere Fassungen der Extension brauchen 5.2. Die Zip
 `rendertaxi-blender4.5-<Version>-<Release>.zip` (etwa
 `rendertaxi-blender4.5-0.9.0-2026.10.18.zip`; die Zahl nach „blender" ist die

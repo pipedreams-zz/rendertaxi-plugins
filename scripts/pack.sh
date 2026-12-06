@@ -9,7 +9,8 @@
 #   rendertaxi-archicad28-1.0.0-2026.09.26.zip
 #   rendertaxi-blender4.5-0.5.0-2026.10.05.zip   (Zahl nach „blender" = Mindestversion)
 #   rendertaxi-cinema4d2026-0.1.0-2026.09.30.zip
-#   rdtx.ai-0.1.0+3339-rh8-any.yak               (Rhino: Name, wie rhinocode ihn vergibt)
+#   rdtx.ai-0.1.0+3339-rh8-any.yak               (Rhino: Name, wie rhinocode ihn vergibt;
+#                                                 je Rhino-Fassung eines, rh8, rh9)
 # RELEASE ist das Tag des Releases (der Release-Workflow übergibt es); ohne
 # Angabe das heutige Datum.
 #
@@ -92,12 +93,31 @@ test -f "$RHINO_HOST_PY" || { echo "Fehlt: $RHINO_HOST_PY" >&2; exit 1; }
 test -f dcc/rhino/lib/rendertaxi_rhino/rendertaxi_client/__init__.py || { echo "Rhino ohne eingebetteten rendertaxi_client" >&2; exit 1; }
 RHINO=$(grep -E '^PLUGIN_VERSION = "[0-9]+\.[0-9]+\.[0-9]+"$' "$RHINO_HOST_PY" | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' || true)
 test -n "$RHINO" || { echo "Rhino: Version nicht lesbar" >&2; exit 1; }
-RHINO_YAKS=$(ls dcc/rhino/dist/rdtx.ai-"$RHINO"+*-rh8-any.yak 2>/dev/null || true)
-test "$(printf '%s\n' "$RHINO_YAKS" | grep -c .)" = 1 || { echo "Rhino: genau ein Paket rdtx.ai-$RHINO+*-rh8-any.yak in dcc/rhino/dist/ erwartet" >&2; exit 1; }
-RHINO_YAK=$(basename "$RHINO_YAKS")
-cp "$RHINO_YAKS" "dist/$RHINO_YAK"
-RHINO_CONTENT=$(unzip -Z1 "dist/$RHINO_YAK")
-printf '%s\n' "$RHINO_CONTENT" | grep -qx 'rdtx.ai.rhp' || { echo "Rhino-Paket ohne rdtx.ai.rhp" >&2; exit 1; }
+# Je Rhino-Fassung höchstens ein Paket (rh8, rh9; RTX-P-030), jede aus TESTED_VERSIONS, die älteste (HOST_MAJOR)
+# immer dabei; ein Paket einer anderen Version bricht ab, statt ein veraltetes mitzugeben.
+RHINO_TESTED=$(grep -E '^TESTED_VERSIONS = \(' "$RHINO_HOST_PY" | grep -oE '[0-9]+' | tr '\n' ' ')
+RHINO_HOST=$(grep -E '^HOST_MAJOR = [0-9]+$' "$RHINO_HOST_PY" | grep -oE '[0-9]+' || true)
+test -n "$RHINO_TESTED" && test -n "$RHINO_HOST" || { echo "Rhino: TESTED_VERSIONS oder HOST_MAJOR nicht lesbar" >&2; exit 1; }
+# Der Name trägt die Buildnummer, wenn rhinocode eine vergibt (Rhino 8: <Version>+<Build>), sonst nicht (Rhino 9).
+STALE=$(ls dcc/rhino/dist/rdtx.ai-*.yak 2>/dev/null | grep -vE "/rdtx\.ai-$RHINO(\+[0-9]+)?-rh[0-9]+-any\.yak$" || true)
+test -z "$STALE" || { echo "Rhino: Paket passt nicht zu Version $RHINO: $STALE" >&2; exit 1; }
+RHINO_YAKS=""
+RHINO_MAJORS=""
+for RHINO_YAK_PATH in dcc/rhino/dist/rdtx.ai-"$RHINO"+*-rh*-any.yak dcc/rhino/dist/rdtx.ai-"$RHINO"-rh*-any.yak; do
+  test -f "$RHINO_YAK_PATH" || continue
+  MAJOR=$(basename "$RHINO_YAK_PATH" | sed -E 's/.*-rh([0-9]+)-any\.yak$/\1/')
+  case " $RHINO_TESTED " in *" $MAJOR "*) ;; *) echo "Rhino: Paket für rh$MAJOR, aber TESTED_VERSIONS ist $RHINO_TESTED" >&2; exit 1 ;; esac
+  case " $RHINO_MAJORS " in *" $MAJOR "*) echo "Rhino: mehr als ein Paket für rh$MAJOR" >&2; exit 1 ;; esac
+  RHINO_MAJORS="$RHINO_MAJORS $MAJOR"
+  RHINO_YAK=$(basename "$RHINO_YAK_PATH")
+  cp "$RHINO_YAK_PATH" "dist/$RHINO_YAK"
+  RHINO_CONTENT=$(unzip -Z1 "dist/$RHINO_YAK")
+  printf '%s\n' "$RHINO_CONTENT" | grep -qx 'rdtx.ai.rhp' || { echo "Rhino-Paket $RHINO_YAK ohne rdtx.ai.rhp" >&2; exit 1; }
+  RHINO_YAKS="${RHINO_YAKS:+$RHINO_YAKS, }$RHINO_YAK"
+done
+case " $RHINO_MAJORS " in *" $RHINO_HOST "*) ;; *) echo "Rhino: kein Paket rdtx.ai-$RHINO[+<Build>]-rh$RHINO_HOST-any.yak in dcc/rhino/dist/" >&2; exit 1 ;; esac
+# „Rhino 8, 9“ — die Fassungen mit Paket, aufsteigend.
+RHINO_HOSTS=$(printf '%s\n' $RHINO_MAJORS | sort -n | paste -sd, - | sed 's/,/, /g')
 
 cat > dist/RELEASE.md <<EOF
 Release $RELEASE
@@ -107,7 +127,7 @@ Release $RELEASE
 | Archicad | Archicad $ARCHICAD_HOST (macOS, Windows) | $ARCHICAD | $ARCHICAD_ZIP (macOS-Bundle und Windows-.apx) |
 | Blender | Blender $BLENDER_HOST LTS (macOS, Windows, Linux) | $BLENDER | $BLENDER_ZIP (Extension, Vorschau) |
 | Cinema 4D | Cinema 4D $C4D_HOST (macOS, Windows) | $C4D | $C4D_ZIP (Python-Plugin, Vorschau) |
-| Rhino | Rhino 8 (macOS, Windows) | $RHINO | $RHINO_YAK (yak-Paket, Vorschau) |
+| Rhino | Rhino $RHINO_HOSTS (macOS, Windows) | $RHINO | $RHINO_YAKS (yak-Paket je Fassung, Vorschau) |
 
 **Archicad installieren:** Zip entpacken, Archicad beenden.
 
@@ -118,7 +138,7 @@ Danach Archicad starten, Menü **rendertaxi.ai › Palette**. Vollständige Anle
 
 **Cinema 4D installieren:** Zip entpacken, Cinema 4D beenden, den Ordner \`rendertaxi\` in den Plugin-Ordner kopieren (**Edit › Preferences › Open Preferences Folder…** › \`plugins\`) und Cinema 4D starten. Danach **Extensions › rendertaxi.ai** (deutsch: **Erweiterungen**). Vollständige Anleitung: [docs/dcc/cinema4d.md](docs/dcc/cinema4d.md) (liegt auch als ANLEITUNG.md im Ordner).
 
-**Rhino installieren:** die Datei \`$RHINO_YAK\` in ein offenes Rhino-8-Fenster ziehen (oder **_PackageManager** › Zahnrad › Datei wählen) und Rhino neu starten. Danach Befehl **RdtxAI** oder die Werkzeugleiste **rdtx.ai**. Vollständige Anleitung: [docs/dcc/rhino.md](docs/dcc/rhino.md).
+**Rhino installieren:** die Datei für deine Fassung (\`…-rh8-any.yak\` für Rhino 8, \`…-rh9-any.yak\` für Rhino 9) in ein offenes Rhino-Fenster ziehen (oder **_PackageManager** › Zahnrad › Datei wählen) und Rhino neu starten. Danach Befehl **RdtxAI** oder die Werkzeugleiste **rdtx.ai**. Vollständige Anleitung: [docs/dcc/rhino.md](docs/dcc/rhino.md).
 
 **Blender installieren:** Zip **nicht** entpacken. In Blender **Edit › Preferences › Get Extensions ›** Menü oben rechts **› Install from Disk…** und die Zip wählen; **Allow Online Access** unter **System › Network** einschalten. Danach in der 3D-Ansicht **N › rendertaxi**. Vollständige Anleitung: [docs/dcc/blender.md](docs/dcc/blender.md).
 EOF
@@ -126,5 +146,5 @@ ls -l dist
 unzip -l "dist/$ARCHICAD_ZIP" | tail -n +1
 unzip -l "dist/$BLENDER_ZIP" | tail -n +1
 unzip -l "dist/$C4D_ZIP" | tail -n +1
-unzip -l "dist/$RHINO_YAK" | tail -n +1
+for RHINO_YAK in dist/rdtx.ai-*.yak; do unzip -l "$RHINO_YAK" | tail -n +1; done
 cat dist/RELEASE.md

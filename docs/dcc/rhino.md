@@ -1,4 +1,4 @@
-# rdtx.ai für Rhino 8
+# rdtx.ai für Rhino 8 und 9
 
 Das Plugin übergibt die **aktuelle Ansicht** oder ein **Rendering mit
 Datenpässen** und auf Wunsch das **Modell** (GLB mit den benannten Ansichten als
@@ -8,10 +8,11 @@ Browser. Generierung und Ergebnisbearbeitung bleiben in der Webanwendung.
 
 ## Installation
 
-Voraussetzung: **Rhino 8** (macOS oder Windows). Ältere Fassungen werden nicht
+Voraussetzung: **Rhino 8 oder 9** (macOS oder Windows). Ältere Fassungen werden nicht
 unterstützt — das Plugin lädt dort, sagt aber nur, dass es Rhino 8 braucht.
-Das Paket `rdtx.ai-<Version>+<Build>-rh8-any.yak` (etwa
-`rdtx.ai-0.3.0+38994-rh8-any.yak`) von der
+Je Fassung gibt es ein Paket: `rdtx.ai-<Version>+<Build>-rh8-any.yak` für Rhino 8,
+`rdtx.ai-<Version>-rh9-any.yak` für Rhino 9 (etwa
+`rdtx.ai-0.5.3-rh9-any.yak`). Das passende Paket von der
 [Release-Seite](https://github.com/pipedreams-zz/rendertaxi-plugins/releases/latest)
 laden (in der Webanwendung unter **Verbundene Geräte › Plugins herunterladen**).
 
@@ -179,5 +180,5 @@ die Palette nennt den Weg über **Verbundene Geräte** in der Webanwendung.
   Codestellen im Plugin — nie Pfade, Projekt- oder Dateinamen, nie ein Token.
 - Fuß und **Über …** nennen Fassung und Build-Kennung; bitte bei Rückmeldungen
   angeben.
-- Das Plugin ist eine **Vorschau**: auf macOS in Rhino 8.35 geprüft (Bild- und
+- Das Plugin ist eine **Vorschau**: auf macOS in Rhino 8.35 und Rhino 9 geprüft (Bild- und
   Modellweg), die Windows-Prüfung steht aus. Rückmeldungen bitte als Issue in diesem Repository.

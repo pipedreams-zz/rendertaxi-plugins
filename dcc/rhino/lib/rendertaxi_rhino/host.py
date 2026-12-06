@@ -1,4 +1,4 @@
-"""Rhino 8 als Host des gemeinsamen Clients (ADR 0035, RTX-RH-002).
+"""Rhino 8 und 9 als Host des gemeinsamen Clients (ADR 0035, RTX-RH-002).
 
 Hier — und nur hier — stehen die Kennungen des Plugins:
 
@@ -12,11 +12,12 @@ Hier — und nur hier — stehen die Kennungen des Plugins:
   ``integrations/rhino/scripts/pack.sh`` und der öffentliche Spiegel lesen sie
   hier, ``rdtxai.rhproj`` trägt dieselbe Zahl (``tests/test_plugin.py`` prüft es).
 * ``TESTED_VERSIONS`` — die Rhino-Fassungen, an denen das Plugin geprüft ist
-  (Rhino 8.35, CPython 3.9.10). Wie bei Cinema 4D (RTX-P-023): eine neuere,
+  (Rhino 8.35, CPython 3.9.10; Rhino 9 seit RTX-P-030). Wie bei Cinema 4D (RTX-P-023): eine neuere,
   nicht genannte Fassung läuft mit dem Hinweis „ungeprüft“ (``untested_note``),
   eine ältere bekommt statt des Fensters eine klare Meldung (``supported``).
 * ``HOST_MAJOR`` — die älteste geprüfte Fassung, also die Mindestversion und
-  ``rh8`` im Paketnamen. Immer ``min(TESTED_VERSIONS)``.
+  ``rh8`` im Namen des Pakets im Repository. Immer ``min(TESTED_VERSIONS)``. ``scripts/pack.sh`` baut je
+  Fassung aus ``TESTED_VERSIONS`` ein Paket (``rh8``, ``rh9``; RTX-P-030).
 
 Kein ``Rhino``-Import auf Modulebene: der Client wird beim Laden konfiguriert,
 bevor irgendetwas anderes geschieht, und die Tests laufen ohne Rhino.
@@ -31,8 +32,8 @@ from .rendertaxi_client import hostversion
 
 PLUGIN_GUID = "b47606d7-0da9-4f5b-86c4-43f5b32f1865"
 PANEL_GUID = "5d0c8a3e-2f71-4b9a-9c6e-7a1f3b2d4e60"
-PLUGIN_VERSION = "0.5.2"
-TESTED_VERSIONS = (8,)
+PLUGIN_VERSION = "0.5.3"
+TESTED_VERSIONS = (8, 9)
 HOST_MAJOR = 8
 
 KEY = "rhino"
@@ -88,7 +89,7 @@ def _found() -> str:
 
 
 def untested_note() -> str | None:
-    """„Rhino 9.1.… ist ungeprüft (geprüft: 8).“ — oder ``None`` in einer geprüften Fassung."""
+    """„Rhino 10.1.… ist ungeprüft (geprüft: 8 und 9).“ — oder ``None`` in einer geprüften Fassung."""
     if version_state() != hostversion.UNTESTED:
         return None
     return hostversion.untested_note(LABEL, _found(), TESTED_VERSIONS)
