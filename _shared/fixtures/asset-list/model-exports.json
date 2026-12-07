@@ -1,0 +1,69 @@
+{
+  "items": [
+    {
+      "id": "01960000-0000-7000-8000-00000000e001",
+      "kind": "model",
+      "mediaType": "model/gltf-binary",
+      "status": "ready",
+      "rightsPolicy": "internal_index_only",
+      "origin": {
+        "kind": "model_export",
+        "exportId": "01960000-0000-7000-8000-00000000e0e0",
+        "instances": [
+          {
+            "assetId": "01960000-0000-7000-8000-00000000c001",
+            "role": "main"
+          },
+          {
+            "assetId": "01960000-0000-7000-8000-00000000c001",
+            "role": "addition"
+          }
+        ],
+        "cameras": 2,
+        "reference": "georeferenced"
+      },
+      "byteSize": 9936,
+      "sha256": "a694abff9a23d4893c18a4fdcd889ad6e0f2447089bcc9986f2189126ef0910a",
+      "createdAt": "2026-10-18T09:30:00.000Z",
+      "name": "Alle eingeschalteten Modelle des Rahmens – Export"
+    },
+    {
+      "id": "01960000-0000-7000-8000-00000000e002",
+      "kind": "model",
+      "mediaType": "model/gltf-binary",
+      "status": "pending",
+      "rightsPolicy": "internal_index_only",
+      "origin": {
+        "kind": "model_export",
+        "exportId": "01960000-0000-7000-8000-00000000e0e1",
+        "instances": [
+          {
+            "assetId": "01960000-0000-7000-8000-00000000c001",
+            "role": "main"
+          }
+        ],
+        "cameras": 1,
+        "reference": "frame"
+      },
+      "byteSize": null,
+      "sha256": null,
+      "createdAt": "2026-10-18T09:20:00.000Z",
+      "name": "Ecke Süd – Export"
+    },
+    {
+      "id": "01960000-0000-7000-8000-00000000c001",
+      "kind": "model",
+      "mediaType": "model/gltf-binary",
+      "status": "ready",
+      "rightsPolicy": "internal_index_only",
+      "origin": {
+        "kind": "manual_upload"
+      },
+      "byteSize": 4096,
+      "sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "createdAt": "2026-10-17T08:00:00.000Z",
+      "name": "haus.glb"
+    }
+  ],
+  "nextCursor": null
+}

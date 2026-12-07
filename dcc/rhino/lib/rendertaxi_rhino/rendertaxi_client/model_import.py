@@ -48,43 +48,47 @@ NAME_MAX_BYTES = 63
 # --------------------------------------------------------------------------
 
 
-def _name_of(metadata) -> str | None:
-    """Der Name eines Assets wie ``assetNameOf``: ``name`` vor ``fileName``, nur nichtleerer Text."""
-    if not isinstance(metadata, dict):
-        return None
-    for key in ("name", "fileName"):
-        value = metadata.get(key)
-        if isinstance(value, str) and value.strip():
-            return value.strip()
-    return None
+# Die Felder eines Eintrags der Asset-Liste (``assetListItemSchema``,
+# ``packages/contracts/src/asset-list.ts``), die ``export_entry`` liest — und nur diese. Der Eintrag
+# trägt Größe, Prüfsumme und Name **flach**; ein verschachteltes ``blob`` und ``metadata`` hat nur
+# der Einzelabruf. ``test_model_import.py`` prüft die Liste an der vertragsgebundenen Fixture
+# ``integrations/_shared/fixtures/asset-list/model-exports.json`` (RTX-P-031).
+LIST_FIELDS = ("id", "kind", "status", "origin", "byteSize", "sha256", "name", "createdAt")
+
+
+def _text(value) -> str | None:
+    """Nichtleerer Text, getrimmt — sonst ``None``."""
+    return value.strip() if isinstance(value, str) and value.strip() else None
 
 
 def export_entry(asset) -> dict | None:
-    """Ein Eintrag der Liste aus einem Asset — ``None``, wenn es kein Export ist.
+    """Ein Eintrag der Liste aus einem Eintrag der Asset-Liste — ``None``, wenn es kein Export ist.
 
-    ``{"assetId", "name", "createdAt", "instances", "cameras", "reference", "hasFile", "byteSize"}``;
-    ``hasFile`` ist falsch, solange das Asset nicht ``ready`` ist oder keine Datei hat (Regel 3: die
-    Liste sagt es, statt beim Import zu scheitern).
+    ``{"assetId", "name", "createdAt", "instances", "cameras", "reference", "byteSize", "sha256",
+    "hasFile"}``; ``hasFile`` ist falsch, solange das Asset nicht ``ready`` ist oder keine Größe trägt
+    (Regel 3: die Liste sagt es, statt beim Import zu scheitern). Gelesen werden nur ``LIST_FIELDS``;
+    archivierte Assets nennt die Liste nicht (der Server filtert sie).
     """
     if not isinstance(asset, dict) or asset.get("kind") != "model":
         return None
     origin = asset.get("origin")
     if not isinstance(origin, dict) or origin.get("kind") != EXPORT_ORIGIN_KIND:
         return None
-    if asset.get("archivedAt"):
-        return None
     instances = origin.get("instances")
     cameras = origin.get("cameras")
-    blob = asset.get("blob")
+    size = asset.get("byteSize")
+    size = size if isinstance(size, int) and not isinstance(size, bool) and size > 0 else None
+    checksum = asset.get("sha256")
     return {
         "assetId": str(asset.get("id") or ""),
-        "name": _name_of(asset.get("metadata")) or "Export",
+        "name": _text(asset.get("name")) or "Export",
         "createdAt": str(asset.get("createdAt") or ""),
         "instances": len(instances) if isinstance(instances, list) else 0,
         "cameras": cameras if isinstance(cameras, int) and not isinstance(cameras, bool) else 0,
         "reference": "georeferenced" if origin.get("reference") == "georeferenced" else "frame",
-        "byteSize": blob.get("byteSize") if isinstance(blob, dict) else None,
-        "hasFile": asset.get("status") == "ready" and isinstance(blob, dict),
+        "byteSize": size,
+        "sha256": checksum if isinstance(checksum, str) else None,
+        "hasFile": asset.get("status") == "ready" and size is not None,
     }
 
 

@@ -12,7 +12,7 @@ Voraussetzung: **Rhino 8 oder 9** (macOS oder Windows). Ältere Fassungen werden
 unterstützt — das Plugin lädt dort, sagt aber nur, dass es Rhino 8 braucht.
 Je Fassung gibt es ein Paket: `rdtx.ai-<Version>+<Build>-rh8-any.yak` für Rhino 8,
 `rdtx.ai-<Version>-rh9-any.yak` für Rhino 9 (etwa
-`rdtx.ai-0.5.3-rh9-any.yak`). Das passende Paket von der
+`rdtx.ai-0.5.4-rh9-any.yak`). Das passende Paket von der
 [Release-Seite](https://github.com/pipedreams-zz/rendertaxi-plugins/releases/latest)
 laden (in der Webanwendung unter **Verbundene Geräte › Plugins herunterladen**).
 
