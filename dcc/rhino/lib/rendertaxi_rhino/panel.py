@@ -8,6 +8,32 @@ links und Wert rechts, Bedienelemente in Rhinos Größe (macOS: 11 pt, Steuerele
 Modell, Aus rendertaxi (Rückweg: Exporte laden und importieren, RTX-RH-005), Übernehmen; im Fuß Version und
 Build-Kennung. Lange Sätze stehen im Tooltip, die Zeile ist kurz.
 
+Breite (RTX-P-032): Eto misst ein Steuerelement mit der Breite, die sein Behälter anbietet; ist sie unendlich, meldet
+eine Beschriftung mit ``WrapMode.Word`` ihre **einzeilige** Breite und eine Liste die ihres längsten Eintrags.
+``Scrollable`` misst seinen Inhalt zuerst unendlich breit, bricht nur dann auf die sichtbare Breite um, wenn der
+Inhalt dabei schmaler bleibt, und reicht die gemessene Breite an Rhinos Panel weiter. Eine lange Hinweiszeile machte
+so das Panel mindestens so breit wie sich selbst; schmaler gezogen lief der Inhalt rechts aus dem Bild. Deshalb
+hat das ``Scrollable`` eine feste Mindestgröße (``MIN_WIDTH`` × ``MIN_HEIGHT``) unabhängig vom Text, und Auswahlfelder
+eine feste, kleine Wunschbreite (``FIELD_WIDTH``). Nur Zeilenbeschriftungen und Abschnittsüberschriften bleiben
+einzeilig.
+
+Beschriftungsspalte (RTX-P-032, zweite Fixrunde): Die Spalte ist so breit wie ihre längste Zeilenbeschriftung — einmal
+beim Aufbau mit der Schrift der Beschriftung gemessen (``Font.MeasureString``) plus ``LABEL_SLACK``, nie schmaler als
+``LABEL_WIDTH`` (``caption_width``). Mit fest 82 px stand „Zusammenführen“ als „Zusammenführe“ im Panel (Mac-Lauf
+08.12.); eine künftige längere Beschriftung macht die Spalte breiter, statt abgeschnitten zu werden. Die Breite hängt
+nur vom Text ab, nicht von der Panelbreite — ohne Rückkopplung mit dem Nachführen der Hinweise.
+
+Höhe (RTX-P-032, Fixrunde): Eto misst eine Beschriftung mit gesetzter ``Width`` bei genau dieser Breite und behält die
+Höhe, wenn die Ebene sie danach breiter streckt — mit fester kleiner Wunschbreite (80 px) wurden Hinweise zwölf Zeilen
+hoch und ließen große Leerflächen. Deshalb bekommt jede umbrechende Beschriftung als Wunschbreite die **tatsächliche**
+Breite ihrer Spalte (``RdtxView._fit_labels``): Breite des ``Scrollable`` abzüglich Rand, Rollbalken und dem, was in
+ihrer Zeile daneben steht. Nachgeführt wird bei ``SizeChanged`` des ``Scrollable``, einmal mehr beim nächsten Tick des
+Zeitgebers danach (beim Breiterziehen meldet ``VisibleRect`` in ``SizeChanged`` noch die alte Breite, Mac-Lauf 08.12.)
+und bei jedem Zeichnen. Das ist
+ohne Rückkopplung: die Breite des ``Scrollable`` bestimmt Rhino (seine Wunschgröße ist fest), sie hängt nicht vom
+Inhalt ab; die Spaltenbreite ist nie größer als die sichtbare Breite, der Inhalt wird also nie breiter als das Panel.
+Schaltflächen neben einer umbrechenden Beschriftung stehen in einem eigenen Stapel und behalten ihre Höhe.
+
 Die Palette zeichnet nur; jede Handlung geht an den ``Controller``. Listen wählen über Kennungen (``Key``),
 nie über Positionen. Jeder Klick läuft über ``_guarded``: eine Ausnahme wird ein Satz in der Palette, kein
 Traceback. pythonnet in Rhino 8 setzt keine Eigenschaften im Konstruktor — erst erzeugen, dann setzen.
@@ -15,6 +41,7 @@ Traceback. pythonnet in Rhino 8 setzt keine Eigenschaften im Konstruktor — ers
 
 from __future__ import annotations
 
+import math
 import sys
 
 import Eto.Drawing as drawing
@@ -30,11 +57,34 @@ from .rendertaxi_client.log import log_exception
 
 NO_PROJECT = "— Projekt wählen —"
 NO_VIEWPOINT = "— Blickpunkt wählen —"
-WIDTH = 380
+# Mindestgröße des Panels, unabhängig vom Text (RTX-P-032). Unter Windows liegt der Rollbalken neben dem Inhalt,
+# unter macOS darüber. Die breitesten starren Zeilen (Beschriftung und „Rahmen an Aufnahme anpassen“, die Pässe in
+# zwei Spalten, Größe mit „Neu zählen“) hält ``tests/test_panel.py`` darunter.
+# Angehoben um 20 px (zweite Fixrunde): die Beschriftungsspalte wuchs von 82 auf ≈ 97 px (gemessene längste
+# Beschriftung „Zusammenführen“ plus ``LABEL_SLACK``); die Reserve der breitesten starren Zeile bleibt so erhalten.
+MIN_WIDTH_MAC, MIN_WIDTH_WINDOWS = 320, 340
+MIN_WIDTH = MIN_WIDTH_MAC if sys.platform == "darwin" else MIN_WIDTH_WINDOWS
+MIN_HEIGHT = 200
+# Kleinste Wunschbreite einer umbrechenden Beschriftung (sonst folgt sie ihrer Spalte, ``_fit_labels``) und feste
+# Wunschbreite eines Auswahl- oder Textfelds: kein Text bestimmt die Breite des Panels.
+WRAP_WIDTH = 80
+FIELD_WIDTH = 80
+# Rollbalken neben dem Inhalt: unter Windows immer abgezogen (er erscheint erst, wenn der Inhalt höher wird); unter
+# macOS liegt er darüber — ein dauerhaft sichtbarer (Maus statt Trackpad) zählt über ``VisibleRect``.
+SCROLLBAR_WIDTH = 0 if sys.platform == "darwin" else 17
+# Abstand zwischen Spalten einer Zeile (``_row``) und Reserve gegen Rundung beim Nachführen der Breite.
+CELL_SPACING = 6
+WRAP_SLACK = 2
+# Das schwebende Fenster (Ausweg ohne Panel) öffnet in dieser Größe.
+WINDOW_SIZE = (380, 640)
 # Rhinos Paletten unter macOS: Schrift 11 pt, Steuerelemente „Small" (Dropdown 22 px, Textfeld 19 px). Unter
 # Windows ist die Standardschrift von Eto schon die von Rhino; dort bleibt sie.
 FONT_SIZE = 11 if sys.platform == "darwin" else None
+# Beschriftungsspalte: Untergrenze, Zuschlag auf die gemessene längste Beschriftung (Innenrand des Textfelds,
+# Rundung) und die Schätzung je Zeichen, falls ``Font.MeasureString`` fehlt oder nichts liefert (``caption_width``).
 LABEL_WIDTH = 82
+LABEL_SLACK = 8
+LABEL_CHAR = 7.0
 ROW_SPACING = 4
 SECTION_SPACING = 10
 PADDING = 8
@@ -75,6 +125,10 @@ def _align(label, wrap: bool) -> None:
 def _label(text: str = "", wrap: bool = True, bold: bool = False):
     label = forms.Label()
     label.Text = text
+    if wrap:
+        # Ohne Wunschbreite meldet die Beschriftung ihre einzeilige Breite an das Layout (RTX-P-032); die echte
+        # Spaltenbreite setzt ``RdtxView._fit_labels``.
+        label.Width = WRAP_WIDTH
     label.VerticalAlignment = forms.VerticalAlignment.Center
     _align(label, wrap)
     _LABELS.append((label, wrap))
@@ -97,6 +151,7 @@ def _check(text: str, handler):
 
 def _dropdown(handler=None):
     dropdown = _font(forms.DropDown())
+    dropdown.Width = FIELD_WIDTH  # sonst bestimmt der längste Eintrag (Projekt, Export) die Breite des Panels
     if handler is not None:
         dropdown.SelectedIndexChanged += handler
     return dropdown
@@ -104,6 +159,7 @@ def _dropdown(handler=None):
 
 def _textbox(placeholder: str = ""):
     box = _font(forms.TextBox())
+    box.Width = FIELD_WIDTH
     box.PlaceholderText = placeholder
     return box
 
@@ -128,21 +184,84 @@ def _cell(control, scale: bool):
     return cell
 
 
+# Was neben einer umbrechenden Beschriftung in ihrer Zeile steht: ``id(label) -> (mit Beschriftung?, [Steuerelemente])``.
+_BESIDE: dict = {}
+# Die Zeilenbeschriftungen (``_row``) — ihre gemeinsame Breite setzt ``RdtxView`` nach dem Aufbau (``caption_width``).
+_CAPTIONS: list = []
+
+
+def _upright(control):
+    """Eine Schaltfläche in eigenem Stapel: die Zelle einer ``TableLayout`` streckt ihren Inhalt auf die Zeilenhöhe,
+    der Stapel nicht — so bleibt „Über …“ neben einer mehrzeiligen Beschriftung so hoch wie jede Schaltfläche."""
+    return _stack(control)
+
+
+def _wrap_row(first, *rest, caption=None):
+    """Eine Tabellenzeile: ``caption`` (feste Breite) links, ``first`` füllt die Breite, ``rest`` steht daneben
+    (Schaltflächen aufrecht). Für eine umbrechende ``first`` merkt sie sich, was daneben steht (``_fit_labels``)."""
+    rest = [_upright(control) if isinstance(control, forms.Button) else control for control in rest]
+    if any(label is first and wrap for label, wrap in _LABELS):
+        _BESIDE[id(first)] = (caption is not None, rest)
+    row = forms.TableRow()
+    if caption is not None:
+        row.Cells.Add(_cell(caption, False))
+    row.Cells.Add(_cell(first, True))
+    for control in rest:
+        row.Cells.Add(_cell(control, False))
+    table = forms.TableLayout()
+    table.Spacing = drawing.Size(CELL_SPACING, 0)
+    table.Rows.Add(row)
+    return table
+
+
 def _row(title: str, *controls):
-    """Eine Zeile wie in „Eigenschaften": Beschriftung links (feste Breite), Werte rechts (füllen die Breite).
+    """Eine Zeile wie in „Eigenschaften": Beschriftung links (Breite der Spalte), Werte rechts (füllen die Breite).
 
     Eine eigene ``TableLayout`` je Zeile: so verschwindet mit ``Visible = False`` die ganze Zeile.
     """
     caption = _label(title, wrap=False)
-    caption.Width = LABEL_WIDTH
-    row = forms.TableRow()
-    row.Cells.Add(_cell(caption, False))
-    for index, control in enumerate(controls):
-        row.Cells.Add(_cell(control, index == 0))
-    table = forms.TableLayout()
-    table.Spacing = drawing.Size(6, 0)
-    table.Rows.Add(row)
-    return table
+    caption.Width = LABEL_WIDTH  # vorläufig; nach dem Aufbau die gemessene Spaltenbreite
+    _CAPTIONS.append(caption)
+    return _wrap_row(controls[0], *controls[1:], caption=caption)
+
+
+def _text_width(label) -> float:
+    """Einzeilige Breite des Texts in der Schrift der Beschriftung; ohne Messung geschätzt (``LABEL_CHAR``)."""
+    text = label.Text or ""
+    if not text:
+        return 0.0
+    try:
+        font = label.Font
+        if font is None:
+            font = drawing.SystemFonts.Default()
+        width = float(font.MeasureString(text).Width)
+        if width > 0:
+            return width
+    except Exception:  # noqa: BLE001 — ohne Messung gilt die Schätzung (Regel 3)
+        pass
+    return len(text) * LABEL_CHAR
+
+
+def caption_width(captions) -> int:
+    """Breite der Beschriftungsspalte: die längste Beschriftung plus ``LABEL_SLACK``, mindestens ``LABEL_WIDTH``."""
+    widths = [_text_width(caption) for caption in captions]
+    return max([LABEL_WIDTH] + [math.ceil(width) + LABEL_SLACK for width in widths if width > 0])
+
+
+def _natural_width(control) -> float:
+    """Breite eines Steuerelements neben einer Beschriftung: die tatsächliche, solange Eto sie noch nicht kennt
+    geschätzt (Schaltfläche: Text plus Rand) — die Spalte ist dann eher zu schmal als zu breit."""
+    try:
+        width = control.Width
+    except Exception:  # noqa: BLE001
+        width = -1
+    if width and width > 0:
+        return width
+    if isinstance(control, forms.StackLayout):
+        return max((_natural_width(item.Control) for item in control.Items), default=0)
+    if isinstance(control, forms.Button):
+        return len(control.Text or "") * 7 + 24
+    return 0
 
 
 def _grid(controls, columns: int = 2):
@@ -231,10 +350,24 @@ class RdtxView:
         self._closed = False
         self.alive = True
         self.caption = host.MARK
+        self._wrap_widths = {}
+        self._fitting = False
+        self.label_width = LABEL_WIDTH  # bis zur Messung nach dem Aufbau (ein frühes ``SizeChanged`` findet sie)
+        self._refit = False  # ``SizeChanged`` war da: beim nächsten Tick noch einmal nachführen
         del _LABELS[:]
+        del _CAPTIONS[:]
+        _BESIDE.clear()
         self._build()
         self._labels = list(_LABELS)
+        self._beside = dict(_BESIDE)
+        self._captions = list(_CAPTIONS)
         del _LABELS[:]
+        del _CAPTIONS[:]
+        _BESIDE.clear()
+        # Einmal beim Aufbau: die Spalte zeigt die längste Beschriftung ganz; danach fest (keine Rückkopplung).
+        self.label_width = caption_width(self._captions)
+        for caption in self._captions:
+            caption.Width = self.label_width
         self.timer = forms.UITimer()
         self.timer.Interval = 0.2
         self.timer.Elapsed += self._tick
@@ -278,8 +411,9 @@ class RdtxView:
         self.project = _dropdown(self._on_project)
         self.refresh_button = _button("Aktualisieren", self._guarded(c.refresh))
         self.create_project = _button("Projekt anlegen …", self._guarded(c.new_project))
+        # Die beiden Knöpfe ohne leere Beschriftungsspalte davor: so bleibt die Zeile unter der Mindestbreite.
         self.project_group = self._section("Projekt", _row("", self.project),
-                                      _row("", _stack(self.refresh_button, self.create_project, horizontal=True)))
+                                           _stack(self.refresh_button, self.create_project, horizontal=True))
         # Blickpunkt
         self.view = _dropdown(self._on_view)
         self.target_mode = _dropdown()
@@ -292,7 +426,7 @@ class RdtxView:
         self.size = _dropdown()
         _fill(self.size, SIZES, frame.SIZE_CANVAS_DEFAULT)
         self.size.SelectedIndexChanged += self._on_size
-        self.size_text = _label("", wrap=False)
+        self.size_text = _label("")
         self.aspect = _label("")
         self.name_row = _row("Name", self.viewpoint_name)
         self.viewpoint_row = _row("Blickpunkt", self.viewpoint)
@@ -310,7 +444,7 @@ class RdtxView:
         _fill(self.resolution, RESOLUTIONS, RESOLUTION_DOCUMENT)
         self.resolution.SelectedIndexChanged += self._on_resolution
         self.resolution_row = _row("Größe", self.resolution)
-        self.frame_text = _label("", wrap=False)
+        self.frame_text = _label("")
         self.pass_checks = {}
         for role, title in PASSES:
             box = _check(title, self._on_pass)
@@ -333,8 +467,8 @@ class RdtxView:
         self.model_merge = _dropdown(self._on_model_merge)
         self.model_merge.ToolTip = ("Nach Material: ein Objekt je Material, benannt wie das Material. "
                                     "Objekte behalten: ein Objekt je Rhino-Objekt mit seinem Namen.")
-        self.model_hint = _label("", wrap=False)
-        self.count = _button("Neu zählen", self._guarded(c.count_model))
+        self.model_hint = _label("")
+        self.count = _button("Neu zählen", self._guarded(c.count_model))  # aufrecht neben dem Hinweis (_row)
         self.model_row = _row("Größe", self.model_hint, self.count)
         self.merge_row = _row("Zusammenführen", self.model_merge)
         self.materials_row = _row("", self.model_without_materials)
@@ -369,17 +503,24 @@ class RdtxView:
         # Fuß
         untested = host.untested_note()  # RTX-P-023: eine neuere Fassung läuft „ungeprüft“
         self.footer = _label(f"{host.MARK} {host.PLUGIN_VERSION} · {host.build_text()}"
-                             + (f" · {untested}" if untested else ""), wrap=False)
+                             + (f" · {untested}" if untested else ""))
         self.about = _button("Über …", self._guarded(self._show_about))
+        # Fußzeile als Tabelle: die Zeile bekommt die Restbreite und bricht dort um, „Über …“ bleibt aufrecht daneben.
+        self.footer_row = _wrap_row(self.footer, self.about)
 
         body = self._section(None, self.connection, self.project_group, self.viewpoint_group, self.image_group,
-                             self.model_group, self.exports_group, self.transfer_group, _stack(self.footer, self.about, horizontal=True),
+                             self.model_group, self.exports_group, self.transfer_group, self.footer_row,
                              spacing=SECTION_SPACING)
         body.Padding = drawing.Padding(PADDING)
         scroll = forms.Scrollable()
         scroll.Border = getattr(forms.BorderType, "NONE", scroll.Border)
         scroll.ExpandContentWidth = True
+        # Feste Mindestgröße: Rhino nimmt die Wunschgröße des Inhalts als Mindestgröße des Panels (RTX-P-032).
+        scroll.Width = MIN_WIDTH
+        scroll.Height = MIN_HEIGHT
         scroll.Content = body
+        scroll.SizeChanged += self._on_resize
+        self.scroll = scroll
         self.container.Content = scroll
 
     def _section(self, title, *controls, spacing: int = ROW_SPACING):
@@ -388,6 +529,50 @@ class RdtxView:
         section = Section(head + list(controls), spacing)
         self._sections.append(section)
         return section.stack
+
+    def _column_width(self) -> int:
+        """Die Breite, in der der Inhalt steht: Breite des ``Scrollable`` (setzt Rhino; vor dem Laden die
+        Wunschbreite ``MIN_WIDTH``) abzüglich Rollbalken und Rand. Ein sichtbarer Bereich, der schmaler ist (macOS mit
+        dauerhaftem Rollbalken), gilt."""
+        width = self.scroll.Width
+        inner = (width if width and width > 0 else MIN_WIDTH) - SCROLLBAR_WIDTH
+        try:
+            visible = self.scroll.VisibleRect.Width
+            if 0 < visible < inner:
+                inner = visible
+        except Exception:  # noqa: BLE001 — ohne VisibleRect (Stub, ältere Eto) zählt die Breite
+            pass
+        return int(inner) - 2 * PADDING - WRAP_SLACK
+
+    def _fit_labels(self) -> None:
+        """Jede umbrechende Beschriftung bekommt die Breite ihrer Spalte als Wunschbreite — Eto misst die Höhe bei
+        genau dieser Breite (RTX-P-032). Gesetzt wird nur, was sich ändert; das ändert nie die Breite des
+        ``Scrollable`` und löst deshalb kein weiteres ``SizeChanged`` aus."""
+        if self._fitting:
+            return
+        self._fitting = True
+        try:
+            column = self._column_width()
+            for label, wrap in self._labels:
+                if not wrap:
+                    continue
+                captioned, beside = self._beside.get(id(label), (False, ()))
+                fixed = (self.label_width + CELL_SPACING if captioned else 0) + CELL_SPACING * len(beside)
+                width = max(WRAP_WIDTH, column - fixed - int(sum(_natural_width(c) for c in beside)))
+                if self._wrap_widths.get(id(label)) != width:
+                    self._wrap_widths[id(label)] = width
+                    label.Width = width
+        finally:
+            self._fitting = False
+
+    def _on_resize(self, *_):
+        # Beim Breiterziehen meldet ``VisibleRect`` hier noch die alte Breite: nichts ändert sich, die Hinweise
+        # behielten die Höhe der schmalen Breite. Nach dem Layout (nächster Tick) stimmt sie — dann noch einmal.
+        self._refit = True
+        try:
+            self._fit_labels()
+        except Exception as error:  # noqa: BLE001 — Regel 3
+            log_exception("Fehler beim Anpassen der Breite", error)
 
     # -- Ereignisse --------------------------------------------------------
 
@@ -484,6 +669,9 @@ class RdtxView:
 
     def _tick(self, *_):
         try:
+            if self._refit:
+                self._refit = False
+                self._fit_labels()
             if self.controller.pump():
                 self._refresh_all()
             elif self.controller.state.job is not None:
@@ -530,6 +718,7 @@ class RdtxView:
                 section.relayout()
             for label, wrap in self._labels:
                 _align(label, wrap)
+            self._fit_labels()
         except Exception as error:  # noqa: BLE001 — Regel 3: ein Fehler beim Zeichnen schließt nichts
             log_exception("Fehler beim Zeichnen", error)
         finally:
@@ -720,5 +909,6 @@ class RdtxWindow(forms.Form):
         self.view = view
         self.Title = f"{host.MARK} {host.PLUGIN_VERSION}"
         self.Resizable = True
-        self.MinimumSize = drawing.Size(WIDTH, 420)
+        self.MinimumSize = drawing.Size(MIN_WIDTH, MIN_HEIGHT)
+        self.ClientSize = drawing.Size(*WINDOW_SIZE)
         self.Content = view.container
