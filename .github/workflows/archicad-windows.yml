@@ -1,13 +1,18 @@
 name: Archicad Windows
 
 # Baut das Archicad-Add-on als Windows-.apx (Muster: gisloader,
-# .github/workflows/archicad-windows.yml). Das DevKit veröffentlicht Graphisoft
-# unter github.com/GRAPHISOFT/archicad-api-devkit (Release 28.4001); Archicad 28
-# verlangt den Toolset v142 (Visual Studio 2019), der im windows-2022-Runner
-# liegt. libcurl kommt aus vcpkg, festgelegt auf den vcpkg-Release
-# VCPKG_REF (curl 8.21.0#1), statisch gegen die DLL-Laufzeit gelinkt.
+# .github/workflows/archicad-windows.yml), je Archicad-Hauptversion ein Lauf der
+# Matrix (RTX-A-014). Die DevKits veröffentlicht Graphisoft unter
+# github.com/GRAPHISOFT/archicad-api-devkit (Releases 28.4001 und 30.3000). Den
+# Toolset verlangt das DevKit: Archicad 28 v142 (Visual Studio 2019), Archicad 30
+# v143 (Visual Studio 2022; `Definitions.hpp` bricht sonst mit #error ab, ebenso
+# `GetToolset` in Graphisofts `BuildAddOn.py`). Beide liegen im
+# windows-2022-Runner. Die Hauptversionen der Matrix sind genau die Liste
+# `RTX_ARCHICAD_VERSIONS` in cmake/Addon.cmake (tests/architecture/archicad-versions.test.ts).
+# libcurl kommt aus vcpkg, festgelegt auf den vcpkg-Release VCPKG_REF
+# (curl 8.21.0#1), statisch gegen die DLL-Laufzeit gelinkt.
 #
-# Ergebnis als Artefakt `rendertaxi-archicad-windows`. Die .apx wird nicht
+# Ergebnis je Version als Artefakt `rendertaxi-archicad<N>-windows`. Die .apx wird nicht
 # eingecheckt: plugins.yml spiegelt diese Datei (Pfade auf dcc/archicad
 # umgeschrieben) nach pipedreams-zz/rendertaxi-plugins, und dessen
 # Release-Workflow baut die .apx aus dem getaggten Stand selbst.
@@ -31,12 +36,22 @@ concurrency:
 
 env:
   ADDON_DIR: dcc/archicad
-  DEVKIT_VERSION: "28.4001"
   VCPKG_REF: "2026.07.29"
   VCPKG_TRIPLET: x64-windows-static-md
 
 jobs:
   build:
+    name: build (Archicad ${{ matrix.archicad }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - archicad: "28"
+            devkit: "28.4001"
+            toolset: v142
+          - archicad: "30"
+            devkit: "30.3000"
+            toolset: v143
     runs-on: windows-2022
     timeout-minutes: 45
     defaults:
@@ -48,9 +63,12 @@ jobs:
         with:
           python-version: "3.12"
       - name: DevKit laden
+        env:
+          DEVKIT_VERSION: ${{ matrix.devkit }}
         run: |
           curl -sSfL -o devkit.zip "https://github.com/GRAPHISOFT/archicad-api-devkit/releases/download/${DEVKIT_VERSION}/API.Development.Kit.WIN.${DEVKIT_VERSION}.zip"
-          mkdir -p devkit && unzip -q devkit.zip -d devkit
+          # Nicht `unzip`: neuere windows-2022-Images führen es nicht mehr (Image 20261207).
+          python -m zipfile -e devkit.zip devkit
           ls devkit
           echo "AC_API_DEVKIT_DIR=$(cd devkit && pwd -W)" >> "$GITHUB_ENV"
       - name: vcpkg festlegen
@@ -71,19 +89,25 @@ jobs:
       - name: Konfigurieren
         env:
           RTX_BUILD_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
+          RTX_TOOLSET: ${{ matrix.toolset }}
+          RTX_ARCHICAD_VERSION: ${{ matrix.archicad }}
         run: >
-          cmake -S "$ADDON_DIR" -B build -G "Visual Studio 17 2022" -A x64 -T v142
+          cmake -S "$ADDON_DIR" -B build -G "Visual Studio 17 2022" -A x64 -T "$RTX_TOOLSET"
           -DAC_API_DEVKIT_DIR="$AC_API_DEVKIT_DIR"
+          -DRTX_ARCHICAD_VERSION="$RTX_ARCHICAD_VERSION"
           -DRTX_BUILD_TESTS=ON
           -DRTX_BUILD_COMMIT="$RTX_BUILD_COMMIT"
           -DCMAKE_TOOLCHAIN_FILE="$VCPKG_ROOT_DIR/scripts/buildsystems/vcpkg.cmake"
           -DVCPKG_TARGET_TRIPLET="$VCPKG_TRIPLET"
           -DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreadedDLL
+      # Das Testziel heißt wie in core/tests/CMakeLists.txt: `rtxcore-tests`.
       - name: Bauen
         run: cmake --build build --config Release --target AddOn rtxcore-tests
       # Die Kerntests unter Windows (#161): Credential Manager, Adresszerlegung,
       # Zuschnitt über WIC, UTF-8-Pfade unter %LOCALAPPDATA% und der ganze
-      # Uploadweg gegen den Scheinserver auf 127.0.0.1 — ohne Archicad.
+      # Uploadweg gegen den Scheinserver auf 127.0.0.1 — ohne Archicad. Der Kern
+      # ist DevKit-frei, läuft aber in jedem Lauf der Matrix mit dessen Toolset
+      # (RTX-A-014, Review F-01).
       - name: Kerntests
         run: |
           mkdir -p test-artifacts
@@ -107,6 +131,6 @@ jobs:
           ls -l out
       - uses: actions/upload-artifact@v4
         with:
-          name: rendertaxi-archicad-windows
+          name: rendertaxi-archicad${{ matrix.archicad }}-windows
           path: out/rendertaxi.apx
           if-no-files-found: error

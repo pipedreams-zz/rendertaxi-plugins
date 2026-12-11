@@ -12,7 +12,7 @@ Webanwendung verlinkt dieselbe Seite unter **Verbundene Geräte › Plugins heru
 
 | Plugin    | Ordner         | Voraussetzung                                          | Stand     |
 | --------- | -------------- | ------------------------------------------------------ | --------- |
-| Archicad  | `dcc/archicad` | Archicad 28 (macOS universell, Win x64)                | verfügbar |
+| Archicad  | `dcc/archicad` | Archicad 28 und 30 (macOS universell, Win x64)         | verfügbar |
 | Blender   | `dcc/blender`  | Blender 4.5 LTS, 5.1, 5.2 LTS, 5.3 (macOS, Win, Linux) | Vorschau  |
 | Cinema 4D | `dcc/cinema4d` | Cinema 4D 2026, 2027 (macOS, Win)                      | Vorschau  |
 | Rhino     | `dcc/rhino`    | Rhino 8, 9 (macOS, Win)                                | Vorschau  |
@@ -34,9 +34,10 @@ rendertaxi.ai-Plattform; Änderungen entstehen dort und werden mit jedem
 Release hierher übertragen. Pull Requests hier werden deshalb nicht
 übernommen. Fehler und Wünsche bitte als Issue hier melden.
 
-Ein Release baut die Windows-Fassung des Archicad-Add-ons selbst
-(`.github/workflows/archicad-windows.yml`) und packt sie mit dem
-macOS-Bundle aus `dcc/archicad/dist/macos/` (`scripts/pack.sh`). Die
+Ein Release baut die Windows-Fassung des Archicad-Add-ons selbst, je
+Archicad-Hauptversion eine (`.github/workflows/archicad-windows.yml`), und packt
+sie mit dem macOS-Bundle derselben Version aus
+`dcc/archicad/dist/archicad<N>/macos/` zu einer Zip je Version (`scripts/pack.sh`). Die
 Blender-Extension und das Cinema-4D-Plugin sind Python und werden ohne Build
 aus `dcc/blender/` und `dcc/cinema4d/` gepackt. Das Rhino-Plugin (`rdtx.ai`)
 ist ebenfalls Python; sein yak-Paket baut `rhinocode` am Mac und legt es unter

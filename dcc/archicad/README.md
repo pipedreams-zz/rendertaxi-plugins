@@ -1,4 +1,4 @@
-# rendertaxi.ai — Add-On für Archicad 28
+# rendertaxi.ai — Add-On für Archicad 28 und 30
 
 Übergibt die **aktuelle Ansicht als Bild, als Modell mit Kamera oder beides**
 an rendertaxi.ai, ordnet die Aufnahme einem Projekt und einem Blickpunkt zu —
@@ -13,6 +13,20 @@ den Blender, Cinema 4D und Rhino benutzen. Modellversionen, Diff und
 Aktivierung entstehen auf der Plattform, nicht im Add-on.
 
 ## Änderungen
+
+### 1.5.0 (Archicad 30, RTX-A-014)
+
+- **Zweiter Build für Archicad 30** neben Archicad 28, aus denselben Quellen. Die Hauptversionen stehen an einer
+  Stelle: `set (RTX_ARCHICAD_VERSIONS 28 30)` in `cmake/Addon.cmake`; welche gebaut wird, entscheidet das DevKit.
+  Was DevKit 30 anders verlangt (C++20, Toolset v143, macOS-Ziel 14.1, neuer Ressourcenübersetzer), steht dort im
+  Abschnitt „Abweichungen je DevKit“. Die Quellen haben genau eine Versionsweiche: die Abfrage der Archicad-Erscheinung
+  (hell/dunkel) für das Palettensymbol, weil DevKit 30 `Panel::GetAppearanceType` durch den `AppearanceManager`
+  ersetzt hat. Keine Funktion entfällt.
+- **„Über“ und der Fuß der Palette nennen die Hauptversion**, für die gebaut wurde: „Build 7f9ca06 vom 11.12.2026 ·
+  Archicad 30“, im „Über“-Fenster zusätzlich „Gebaut für Archicad 30“. Manifest und Handshake melden wie bisher die
+  zur Laufzeit gelesene Archicad-Version (`source.host.version`, etwa `30.0`).
+- **Je Version ein Paket:** `rendertaxi-archicad28-…zip` und `rendertaxi-archicad30-…zip`; die Seite „Plugins“ zeigt
+  je Fassung einen Knopf.
 
 ### 1.4.2 (Knopf „Zur Download-Seite“, RTX-P-025)
 
@@ -66,15 +80,31 @@ Aktivierung entstehen auf der Plattform, nicht im Add-on.
 
 ## Bauen und installieren
 
+Zielversionen sind **Archicad 28 und Archicad 30** (RTX-A-014). Jedes Skript nimmt die Hauptversion als Argument;
+ohne Argument gilt 28.
+
 ```bash
-integrations/archicad/addon/scripts/build.sh     # baut das .bundle
-integrations/archicad/addon/scripts/install.sh   # installiert es in Archicad 28
-integrations/archicad/addon/scripts/test.sh      # prüft den Kern ohne Archicad
+integrations/archicad/addon/scripts/build.sh 30     # baut das .bundle für Archicad 30
+integrations/archicad/addon/scripts/install.sh 30   # installiert es in Archicad 30
+integrations/archicad/addon/scripts/build.sh        # dasselbe für Archicad 28
+integrations/archicad/addon/scripts/test.sh         # prüft den Kern ohne Archicad
 ```
 
-`build.sh` braucht das Archicad 28 API Development Kit. Sein Pfad kommt aus
-`AC_API_DEVKIT_DIR`; **das DevKit gehört nicht ins Repository**. Ohne DevKit
-baut `build.sh` nur den DevKit-freien Kern und sagt das ausdrücklich.
+`build.sh <N>` braucht das Archicad API Development Kit **der Version N**; **das DevKit gehört nicht ins
+Repository**. Der Pfad kommt je Version aus einer Umgebungsvariablen, sonst gilt die Vorgabe (Ablage auf dem MacBook
+des Betreibers, beide DevKits im Ordner `~/Documents/coding/rdtx.ai/sdk/`, benannt wie die Zip von Graphisoft):
+
+| Version | Variable               | Vorgabe                                                          |
+| ------- | ---------------------- | ---------------------------------------------------------------- |
+| 28      | `AC_API_DEVKIT_DIR_28` | `~/Documents/coding/rdtx.ai/sdk/API.Development.Kit.MAC.28.4001` |
+| 30      | `AC_API_DEVKIT_DIR_30` | `~/Documents/coding/rdtx.ai/sdk/API.Development.Kit.MAC.30.3000` |
+
+Ersatzweise gilt `AC_API_DEVKIT_DIR` für jede Version; passt das DevKit nicht zur verlangten Version, bricht CMake ab.
+Fehlt das DevKit, bricht `build.sh` mit einer Meldung ab, die Pfad und Variable nennt. Gebaut wird je Version in
+einem eigenen Verzeichnis (`~/Library/Caches/rendertaxi/archicad-addon/build-ac<N>`). Den Ressourcenübersetzer
+startet CMake mit dem beim Konfigurieren gefundenen Python (Archicad 30 braucht **Python ≥ 3.10**, etwa
+`brew install python@3.12`; Archicad 28 baut auch mit dem Systempython); `RTX_PYTHON=/pfad/zu/python3 build.sh 30`
+bzw. `-DPython3_EXECUTABLE=…` legt ihn fest.
 
 `test.sh` braucht weder Archicad noch DevKit. Es baut den Kern und lässt alle
 Prüfungen laufen — einschließlich des vollständigen Uploadwegs gegen einen
@@ -86,8 +116,11 @@ gestartet werden.
 ## Windows und Auslieferung
 
 Die Windows-`.apx` baut `.github/workflows/archicad-windows.yml` auf GitHub
-Actions (DevKit 28.4001, Visual Studio 2022 mit Toolset v142, libcurl aus
-vcpkg) und lässt dort auch die Kerntests laufen. Die Plattformteile haben je
+Actions als Matrix je Hauptversion — Archicad 28 mit DevKit 28.4001 und Toolset v142,
+Archicad 30 mit DevKit 30.3000 und Toolset v143, beide unter Visual Studio 2022
+(`windows-2022`), libcurl aus vcpkg — und lässt in jedem der beiden Läufe die
+Kerntests (`rtxcore-tests`) laufen. Artefakte: `rendertaxi-archicad28-windows`,
+`rendertaxi-archicad30-windows`. Die Plattformteile haben je
 System eine Umsetzung (#161):
 
 | Baustein                             | macOS                                                 | Windows                                            |
@@ -103,8 +136,10 @@ Der Lauf mit Archicad unter Windows steht aus (Vorlage in
 „Vorschau“.
 
 ```bash
-integrations/archicad/addon/scripts/dist.sh macos   # Bundle nach dist/macos/ (eingecheckt)
-integrations/archicad/addon/scripts/dist.sh win     # .apx des letzten Laufs nach dist/win/ (nicht eingecheckt)
+integrations/archicad/addon/scripts/dist.sh macos      # je Version das Bundle nach dist/archicad<N>/macos/ (eingecheckt)
+integrations/archicad/addon/scripts/dist.sh macos 30   # nur Archicad 30
+integrations/archicad/addon/scripts/dist.sh win        # je Version die .apx des letzten Laufs nach dist/archicad<N>/win/
+                                                       # (nicht eingecheckt)
 ```
 
 Ausgeliefert wird über den öffentlichen Spiegel
@@ -241,7 +276,7 @@ und ein von außen auslösbarer Upload wäre eine Angriffsfläche ohne Gegenwert
 ## Anmeldung
 
 **Seit 1.2.3** ist die Vorgabe der Serveradresse `https://app.rendertaxi.ai` (RTX-INFRA-031; vorher `dev`). Das macOS-Bundle
-unter `dist/macos/` trägt sie erst nach einem Neubau am Mac (`scripts/dist.sh macos`), siehe Pull Request.
+unter `dist/archicad28/macos/` (bis 1.4.2: `dist/macos/`) trägt sie erst nach einem Neubau am Mac (`scripts/dist.sh macos`), siehe Pull Request.
 
 **Es gibt kein Passwortfeld, und das ist Absicht** (Festlegung 4 des Auftrags).
 Die Anmeldung ist ein Gerätelogin nach RFC 8628: das Add-On zeigt einen Code,
@@ -260,6 +295,11 @@ Manifest, Finalisierung und die Zuordnung zum Blickpunkt umfasst. Er wird
 `%LOCALAPPDATA%\rendertaxi\archicad\transfers.json`) geschrieben
 und überlebt damit einen Absturz oder Neustart von Archicad. Er bleibt
 derselbe, bis der Vorgang abgeschlossen oder vom Nutzer verworfen ist.
+
+**Je Archicad-Hauptversion eine eigene Datei** (1.5.0): Archicad 28 schreibt
+weiter `transfers.json` — eine vor dem Upgrade gespeicherte Übernahme bleibt
+fortsetzbar —, Archicad 30 `transfers-ac30.json` daneben. Eine in Archicad 28
+begonnene Übernahme wird deshalb in Archicad 30 nicht fortgesetzt und umgekehrt.
 
 Wird dieselbe Ansicht mit **anderem** Bild oder **anderem** Ziel noch einmal
 übernommen, während ein Vorgang offen ist, meldet das Add-On

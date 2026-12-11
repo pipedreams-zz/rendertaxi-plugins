@@ -11,7 +11,7 @@
 	<key>CFBundleExecutable</key>
 	<string>rendertaxi</string>
 	<key>CFBundleGetInfoString</key>
-	<string>rdtx.ai für Archicad 28, 1.4.2</string>
+	<string>rdtx.ai für Archicad ${ARCHICAD_VERSION}, ${RTX_ADDON_VERSION}</string>
 	<key>CFBundleShortVersionString</key>
 	<string>rendertaxi</string>
 	<key>CFBundlePackageType</key>

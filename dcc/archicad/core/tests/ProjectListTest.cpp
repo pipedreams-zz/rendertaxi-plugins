@@ -238,6 +238,17 @@ RTX_TEST (BuildZeileNenntKurzhashUndDatum)
 				  std::string ("Entwicklungsbuild vom 08.10.2026"));
 }
 
+RTX_TEST (BuildZeileNenntDieArchicadHauptversion)
+{
+	// RTX-A-014: Fuß der Palette und „Über" nennen, für welche Hauptversion gebaut wurde.
+	RTX_CHECK_EQ (BuildLine ("7f9ca06e1d2c3b4a5f60718293a4b5c6d7e8f901", "Oct  8 2026", "30"),
+				  std::string ("Build 7f9ca06 vom 08.10.2026 · Archicad 30"));
+	RTX_CHECK_EQ (BuildLine ("", "Dec 11 2026", "28"),
+				  std::string ("Entwicklungsbuild vom 11.12.2026 · Archicad 28"));
+	RTX_CHECK_EQ (BuildLine ("7f9ca06-dirty", "Oct  8 2026", ""),
+				  std::string ("Build 7f9ca06 (geändert) vom 08.10.2026"));
+}
+
 // --- F-01 an PR #292: das Ziel ist, was sichtbar gewählt ist -------------------
 
 namespace {

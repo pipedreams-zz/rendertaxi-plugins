@@ -156,4 +156,11 @@ std::string BuildLine (const std::string& commit, const std::string& compileDate
 	return "Build " + hash.substr (0, 7) + (dirty ? " (geändert)" : "") + " vom " + date;
 }
 
+std::string BuildLine (const std::string& commit, const std::string& compileDate,
+					   const std::string& archicadTarget)
+{
+	const std::string line = BuildLine (commit, compileDate);
+	return archicadTarget.empty () ? line : line + " · Archicad " + archicadTarget;
+}
+
 } // namespace rtx

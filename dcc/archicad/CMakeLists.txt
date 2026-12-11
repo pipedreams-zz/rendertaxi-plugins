@@ -1,13 +1,15 @@
-# rendertaxi-Add-on für Archicad 28 — Wurzelprojekt.
+# rendertaxi-Add-on für Archicad 28 und 30 — Wurzelprojekt.
 #
 # Zwei Ziele mit verschiedenen Voraussetzungen:
 #
 #   rtxcore        DevKit-frei. Manifest, Kanonisierung, HTTP, Tokenablage,
 #                  Uploader und Zustandsautomat. Baut und testet auf jedem Mac,
 #                  ohne Archicad und ohne DevKit.
-#   rendertaxi     Das `.bundle`. Braucht das Archicad 28 API Development Kit;
-#                  der Pfad kommt aus `AC_API_DEVKIT_DIR` oder der gleichnamigen
-#                  Umgebungsvariablen. Das DevKit gehört nicht ins Repository.
+#   rendertaxi     Das `.bundle` bzw. die `.apx`. Braucht das Archicad API
+#                  Development Kit der Zielversion (28 oder 30, Liste in
+#                  `cmake/Addon.cmake`); der Pfad kommt aus `AC_API_DEVKIT_DIR`
+#                  oder der gleichnamigen Umgebungsvariablen. Das DevKit gehört
+#                  nicht ins Repository.
 #
 # Liegt kein DevKit vor, konfiguriert das Projekt trotzdem und baut den Kern.
 # Das ist die Trennung aus `docs/development-environments.md`, Abschnitt 4.
@@ -33,6 +35,7 @@ option (RTX_BUILD_ADDON "Das Archicad-Bundle bauen, wenn ein DevKit gefunden wir
 if (APPLE)
 	# Archicad 28 für macOS ist gegen macOS 13.0 gebaut; Graphisoft gibt diese
 	# Zuordnung je Version vor (`docs/development-environments.md`, Abschnitt 1).
+	# Für Archicad 30 (14.1) hebt `cmake/Addon.cmake` das Ziel des Bundles an.
 	set (CMAKE_OSX_DEPLOYMENT_TARGET 13.0)
 	if (CMAKE_GENERATOR STREQUAL Xcode)
 		set (CMAKE_OSX_ARCHITECTURES "$(ARCHS_STANDARD)" CACHE INTERNAL "" FORCE)

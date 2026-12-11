@@ -68,6 +68,12 @@ std::string TransferStore::DefaultPath ()
 	return AppDataDirectory () + "/transfers.json";
 }
 
+std::string TransferStore::DefaultPath (const std::string& archicadMajor)
+{
+	if (archicadMajor.empty () || archicadMajor == "28") return DefaultPath ();
+	return AppDataDirectory () + "/transfers-ac" + archicadMajor + ".json";
+}
+
 std::string TransferStore::DefaultWorkDirectory ()
 {
 	return AppDataDirectory () + "/captures";

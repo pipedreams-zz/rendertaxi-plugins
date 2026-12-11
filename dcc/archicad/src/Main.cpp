@@ -55,6 +55,7 @@ static GSErrCode MenuCommandHandler (const API_MenuParams* menuParams)
 		const std::string details =
 			"Fassung " RTX_ADDON_VERSION "\n" +
 			rtx::BuildLine (RTX_BUILD_COMMIT, RTX_ADDON_BUILD_DATE) +
+			"\nGebaut für Archicad " RTX_ARCHICAD_TARGET +
 			"\nKennung " RTX_ADDON_IDENTIFIER "\nServer " + rtxaddon::ServerUrl () +
 			"\nArchicad " + host.version + " (Build " + host.build + ")";
 		// Der Fenstertitel ist ein Etikett: `rdtx.ai` (texte.md, „Marke und Kurzmarke"); im Satz rendertaxi.ai.

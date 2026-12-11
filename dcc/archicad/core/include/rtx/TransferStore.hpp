@@ -82,6 +82,15 @@ public:
 
 	/** Standardpfad unter `~/Library/Application Support/rendertaxi/archicad/`. */
 	static std::string DefaultPath ();
+	/**
+	 * **Je Archicad-Hauptversion eine eigene Datei** (RTX-A-014, Review F-02):
+	 * Archicad 28 behält `transfers.json` aus 1.4.2 — eine vor dem Upgrade
+	 * gespeicherte Übernahme bleibt fortsetzbar —, jede andere Version schreibt
+	 * `transfers-ac<N>.json` daneben. So ersetzt kein Speichervorgang der einen
+	 * Version die offenen Übernahmen der anderen. Leer (Entwicklungsbuild ohne
+	 * `RTX_ARCHICAD_TARGET`) gilt wie 28.
+	 */
+	static std::string DefaultPath (const std::string& archicadMajor);
 	/** Verzeichnis für Zwischenstände eines Captures. */
 	static std::string DefaultWorkDirectory ();
 

@@ -273,7 +273,8 @@ RendertaxiPalette::RendertaxiPalette () :
 
 	http = rtx::MakeCurlHttpClient ();
 	tokens = rtx::MakeSystemTokenStore ();
-	store.reset (new rtx::TransferStore (rtx::TransferStore::DefaultPath ()));
+	// Je Hauptversion eine eigene Zustandsdatei (RTX-A-014, Review F-02).
+	store.reset (new rtx::TransferStore (rtx::TransferStore::DefaultPath (RTX_ARCHICAD_TARGET)));
 	store->Load ();
 	serverUrl = ServerUrl ();
 	RebuildApi ();
@@ -295,7 +296,7 @@ RendertaxiPalette::RendertaxiPalette () :
 	updateDismissButton.Hide ();
 	projectRefreshButton.Disable ();
 	newProjectButton.Disable ();
-	buildText.SetText (U (rtx::BuildLine (RTX_BUILD_COMMIT, RTX_ADDON_BUILD_DATE)));
+	buildText.SetText (U (rtx::BuildLine (RTX_BUILD_COMMIT, RTX_ADDON_BUILD_DATE, RTX_ARCHICAD_TARGET)));
 	// Gemerkte Wahl der Wege (RTX-A-012). Ein unlesbarer Wert ist die Vorgabe „nur Bild" (Regel 3).
 	{
 		const WayChoice ways = Ways ();
@@ -388,7 +389,14 @@ void RendertaxiPalette::UpdatePaletteIcon ()
 	// wechseln. Die Palette kennt sie, deshalb fragt der Leerlauf hier und nicht
 	// beim System. Ein fehlendes Bild lässt die Stelle leer, mehr nicht (Regel 3
 	// aus #332).
+	// Die einzige Versionsweiche der Quellen (cmake/Addon.cmake, „Abweichungen je DevKit"):
+	// DevKit 30 hat `Panel::GetAppearanceType` durch den `AppearanceManager` ersetzt.
+#if RTX_ARCHICAD_MAJOR >= 30
+	const int appearance =
+		DG::AppearanceManager::GetApplicationAppearanceMode () == DG::AppearanceMode::Dark ? 1 : 0;
+#else
 	const int appearance = GetAppearanceType () == DarkAppearance ? 1 : 0;
+#endif
 	if (appearance == shownAppearance) return;
 	shownAppearance = appearance;
 	const DG::Icon mark (ACAPI_GetOwnResModule (), appearance == 1 ? RtxMarkDarkIconId : RtxMarkLightIconId);

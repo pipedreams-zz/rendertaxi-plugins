@@ -1,10 +1,11 @@
 name: Release
 
-# Bei einem Tag (Datum wie 2026.09.26) baut der Spiegel die Windows-.apx aus
-# genau diesem Stand selbst, legt sie nach dcc/archicad/dist/win/, packt alle
+# Bei einem Tag (Datum wie 2026.09.26) baut der Spiegel die Windows-.apx (je
+# Archicad-Hauptversion eine) aus genau diesem Stand selbst, legt sie nach
+# dcc/archicad/dist/archicad<N>/win/, packt alle
 # Plugins (scripts/pack.sh) und hängt die Zips als Release an; die Notiz nennt
 # die Version jedes Plugins. Das macOS-Bundle liegt eingecheckt unter
-# dcc/archicad/dist/macos/ (auf dem Mac gebaut, nicht im Release); pack.sh bricht
+# dcc/archicad/dist/archicad<N>/macos/ (auf dem Mac gebaut, nicht im Release); pack.sh bricht
 # ab, wenn es nicht die Version aus Version.hpp trägt.
 on:
   push:
@@ -23,10 +24,16 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
+      # Je Archicad-Hauptversion eine .apx (RTX-A-014); scripts/pack.sh prüft, dass jede
+      # Version aus cmake/Addon.cmake eine hat.
       - uses: actions/download-artifact@v4
         with:
-          name: rendertaxi-archicad-windows
-          path: dcc/archicad/dist/win
+          name: rendertaxi-archicad28-windows
+          path: dcc/archicad/dist/archicad28/win
+      - uses: actions/download-artifact@v4
+        with:
+          name: rendertaxi-archicad30-windows
+          path: dcc/archicad/dist/archicad30/win
       # Das Tag ist die Release-Nummer im Dateinamen; ohne Tag (Handstart) das Datum.
       - run: bash scripts/pack.sh ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || '' }}
       - name: Release anlegen

@@ -1392,3 +1392,102 @@ RTX_TEST (UebergrosseFassungImHandshakeWirftNicht)
 		RTX_CHECK_EQ (minor, -1);
 	}
 }
+
+RTX_TEST (Archicad28Und30SchreibenGetrennteZustandsdateien)
+{
+	// **RTX-A-014, Review F-02.** Archicad 28 und 30 teilen sich keine
+	// Zustandsdatei: 28 behält `transfers.json` aus 1.4.2, 30 schreibt eine
+	// eigene daneben. Speichern ist einfaches Ersetzen der eigenen Datei — es
+	// kann die offenen Übernahmen der anderen Version nicht mehr treffen.
+	auto baseName = [] (const std::string& path) {
+		return path.substr (path.find_last_of ('/') + 1);
+	};
+	RTX_CHECK_EQ (TransferStore::DefaultPath ("28"), TransferStore::DefaultPath ());
+	RTX_CHECK_EQ (TransferStore::DefaultPath (""), TransferStore::DefaultPath ());
+	RTX_CHECK_EQ (baseName (TransferStore::DefaultPath ("28")), std::string ("transfers.json"));
+	RTX_CHECK_EQ (baseName (TransferStore::DefaultPath ("30")), std::string ("transfers-ac30.json"));
+	RTX_CHECK (TransferStore::DefaultPath ("28") != TransferStore::DefaultPath ("30"));
+
+	// Dieselben Dateinamen in einem Wegwerfverzeichnis statt im echten Ablageort.
+	const std::string root = TransferStore::DefaultWorkDirectory () + "/test-getrennt-" + RandomHex (6);
+	const std::string file28 = root + "/" + baseName (TransferStore::DefaultPath ("28"));
+	const std::string file30 = root + "/" + baseName (TransferStore::DefaultPath ("30"));
+	RTX_CHECK (EnsureDirectory (root));
+
+	// Altbestand, wie 1.4.2 ihn schrieb: lädt in 28 und bleibt fortsetzbar.
+	RTX_CHECK (WriteTextFile (file28, R"({
+  "pending": [
+    {
+      "sourceProjectKey": "alt",
+      "sourceViewKey": "ansicht",
+      "idempotencyKey": "0199a000-0000-7000-8000-0000000000a0",
+      "captureId": "",
+      "manifestCaptureId": "",
+      "manifestCreatedAt": "",
+      "manifestSha256": "",
+      "directory": "",
+      "targetProjectId": "p1",
+      "targetMode": "create",
+      "targetViewpointId": "",
+      "targetViewpointName": "",
+      "targetFrame": "fit-to-capture",
+      "targetSize": "canvas-default",
+      "serverUrl": "https://app.rendertaxi.ai",
+      "createdAt": "2026-12-01T10:00:00Z"
+    }
+  ],
+  "assignments": []
+})"));
+
+	auto make = [] (const std::string& project, const std::string& key) {
+		PendingTransfer transfer;
+		transfer.sourceProjectKey = project;
+		transfer.sourceViewKey = "ansicht";
+		transfer.idempotencyKey = key;
+		return transfer;
+	};
+	auto keyIn = [] (const std::string& file, const std::string& project) {
+		TransferStore store (file);
+		if (!store.Load ().IsOk ()) return std::string ("unlesbar");
+		return store.FindPending (project, "ansicht").idempotencyKey;
+	};
+
+	// Nacheinander: 28 speichert, dann 30.
+	{
+		TransferStore ac28 (file28);
+		RTX_CHECK (ac28.Load ().IsOk ());
+		RTX_CHECK_EQ (ac28.FindPending ("alt", "ansicht").idempotencyKey,
+					  std::string ("0199a000-0000-7000-8000-0000000000a0"));
+		ac28.PutPending (make ("projekt-28", "0199a000-0000-7000-8000-0000000000b8"));
+		RTX_CHECK (ac28.Save ().IsOk ());
+	}
+	{
+		TransferStore ac30 (file30);
+		RTX_CHECK (ac30.Load ().IsOk ());
+		RTX_CHECK (ac30.Pending ().empty ());   // Nichts aus 28 wird in 30 fortgesetzt.
+		ac30.PutPending (make ("projekt-30", "0199a000-0000-7000-8000-0000000000c0"));
+		RTX_CHECK (ac30.Save ().IsOk ());
+	}
+
+	// Überlappend: beide laden, bevor einer speichert, und speichern abwechselnd.
+	TransferStore ac28 (file28);
+	TransferStore ac30 (file30);
+	RTX_CHECK (ac28.Load ().IsOk ());
+	RTX_CHECK (ac30.Load ().IsOk ());
+	ac28.PutPending (make ("projekt-28b", "0199a000-0000-7000-8000-0000000000b9"));
+	ac30.PutPending (make ("projekt-30b", "0199a000-0000-7000-8000-0000000000c1"));
+	RTX_CHECK (ac30.Save ().IsOk ());
+	RTX_CHECK (ac28.Save ().IsOk ());
+	ac30.RemovePending ("projekt-30", "ansicht");
+	RTX_CHECK (ac30.Save ().IsOk ());
+
+	RTX_CHECK_EQ (keyIn (file28, "alt"), std::string ("0199a000-0000-7000-8000-0000000000a0"));
+	RTX_CHECK_EQ (keyIn (file28, "projekt-28"), std::string ("0199a000-0000-7000-8000-0000000000b8"));
+	RTX_CHECK_EQ (keyIn (file28, "projekt-28b"), std::string ("0199a000-0000-7000-8000-0000000000b9"));
+	RTX_CHECK_EQ (keyIn (file30, "projekt-30b"), std::string ("0199a000-0000-7000-8000-0000000000c1"));
+	RTX_CHECK (keyIn (file30, "projekt-30").empty ());
+	RTX_CHECK (keyIn (file30, "alt").empty ());
+	RTX_CHECK (keyIn (file28, "projekt-30b").empty ());
+
+	RemoveDirectory (root);
+}

@@ -1,13 +1,21 @@
 /* *****************************************************************************
-// rendertaxi.ai für Archicad 28 — Windows-Ressourcen.
+// rendertaxi.ai für Archicad 28 und 30 — Windows-Ressourcen.
 //
 // Die aus RINT/*.grc und RFIX/*.grc erzeugten .rc2 (ResConv, Ordner
-// ResourceObjects) müssen hier eingebunden werden, sonst fehlen MDID, Menü und
-// Palette in der .apx und Archicad lehnt das Add-On beim Laden ab (Muster:
+// ResourceObjects) müssen in die .res, sonst fehlen MDID, Menü und Palette in
+// der .apx und Archicad lehnt das Add-On beim Laden ab (Muster:
 // gisloader-Add-on, RFIX.win/gisloader.rc2).
+//
+// DevKit 28 übersetzt nur diese Datei; sie bindet die erzeugten Dateien
+// deshalb selbst ein. DevKit 30 stellt sie ihr bereits voran; dann definiert
+// `rtx-devkit-includes-grc.rc2` (von cmake/Addon.cmake, Abschnitt
+// „Abweichungen je DevKit") RTX_DEVKIT_INCLUDES_GRC, und ein zweites
+// Einbinden unterbleibt (RTX-A-014).
 // ****************************************************************************/
 
+#ifndef RTX_DEVKIT_INCLUDES_GRC
 #include "rendertaxi.grc.rc2"
 #include "rendertaxiFix.grc.rc2"
+#endif
 
 1	ICON	LOADONCALL MOVEABLE IMPURE	ACAP.ico

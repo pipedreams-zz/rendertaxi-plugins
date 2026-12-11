@@ -12,6 +12,7 @@ tools/.rtx-live-token.json
 # packt es ohne eigenen Mac-Build. Die Wurzel-.gitignore schließt jedes `dist/`
 # aus; hier gilt das nicht. Die Windows-.apx dagegen baut der Release-Workflow
 # des Spiegels aus genau dem getaggten Stand selbst — eine eingecheckte Kopie
-# wäre ein zweiter, möglicherweise veralteter Stand.
+# wäre ein zweiter, möglicherweise veralteter Stand. Je Archicad-Hauptversion ein
+# Ordner dist/archicad<N>/ (RTX-A-014).
 !dist/
-dist/win/
+dist/*/win/

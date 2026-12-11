@@ -1,4 +1,4 @@
-# rendertaxi.ai für Archicad 28
+# rendertaxi.ai für Archicad 28 und 30
 
 Das Add-on übergibt die **aktuelle Ansicht als Bild**, das **Modell mit der
 Kamera der Ansicht** oder beides an rendertaxi.ai, ordnet es einem Projekt und
@@ -8,17 +8,21 @@ Ergebnisbearbeitung bleiben in der Webanwendung.
 
 ## Installation
 
-Voraussetzung: Archicad 28. Die Zip `rendertaxi-archicad28-<Version>-<Release>.zip` (etwa
-`rendertaxi-archicad28-1.4.0-2026.10.18.zip`) von der
+Voraussetzung: Archicad 28 oder Archicad 30. Je Fassung gibt es ein eigenes Paket, denn ein
+Add-on lädt nur in der Archicad-Hauptversion, für die es gebaut ist:
+`rendertaxi-archicad28-<Version>-<Release>.zip` für Archicad 28,
+`rendertaxi-archicad30-<Version>-<Release>.zip` für Archicad 30 (etwa
+`rendertaxi-archicad30-1.5.0-2026.12.20.zip`). Die Zip deiner Fassung von der
 [Release-Seite](https://github.com/pipedreams-zz/rendertaxi-plugins/releases/latest)
-laden (in der Webanwendung unter **Verbundene Geräte › Plugins herunterladen**) und
-entpacken. Sie enthält `macos/rendertaxi.bundle` und `win/rendertaxi.apx`.
+laden (in der Webanwendung unter **Verbundene Geräte › Plugins herunterladen**, ein Knopf je
+Fassung) und entpacken. Sie enthält `macos/rendertaxi.bundle` und `win/rendertaxi.apx`.
+`<N>` steht unten für deine Fassung, 28 oder 30.
 
 ### macOS
 
 1. Archicad beenden.
 2. `macos/rendertaxi.bundle` nach
-   `/Applications/Graphisoft/Archicad 28/Add-Ons/` kopieren. Alternativ in
+   `/Applications/Graphisoft/Archicad <N>/Add-Ons/` kopieren. Alternativ in
    Archicad unter **Optionen › Add-On-Manager** hinzufügen.
 3. Archicad starten. Im Menü erscheint **rdtx.ai**, der Eintrag **Palette**
    trägt das rdtx.ai-Zeichen.
@@ -28,7 +32,7 @@ Laden ab oder meldet Archicad, das Add-on sei beschädigt, einmal im Terminal
 die Download-Sperre entfernen und Archicad neu starten:
 
 ```sh
-xattr -dr com.apple.quarantine "/Applications/Graphisoft/Archicad 28/Add-Ons/rendertaxi.bundle"
+xattr -dr com.apple.quarantine "/Applications/Graphisoft/Archicad <N>/Add-Ons/rendertaxi.bundle"
 ```
 
 ### Windows (Vorschau)
@@ -40,7 +44,7 @@ xattr -dr com.apple.quarantine "/Applications/Graphisoft/Archicad 28/Add-Ons/ren
    (SmartScreen) oder Archicad können das Laden verweigern. Nachträglich geht
    dasselbe an der `.apx` selbst oder in PowerShell mit
    `Unblock-File -Path "…\rendertaxi.apx"`.
-3. `win/rendertaxi.apx` nach `C:\Program Files\Graphisoft\Archicad 28\Add-Ons\`
+3. `win/rendertaxi.apx` nach `C:\Program Files\Graphisoft\Archicad <N>\Add-Ons\`
    kopieren (Windows fragt nach Administratorrechten) oder die Datei an einem
    beliebigen Ort ablegen und unter **Optionen › Add-On-Manager** hinzufügen.
 4. Archicad starten. Im Menü erscheint **rdtx.ai**.
@@ -179,4 +183,6 @@ unter **Verbundene Geräte** abmelden, etwa wenn der Rechner nicht mehr zugängl
   `~/Library/Application Support/rendertaxi/archicad/`, Meldungen des Add-ons
   in `~/Library/Logs/rendertaxi/`. Unter Windows liegt beides in
   `%LOCALAPPDATA%\rendertaxi\archicad\`. Keines davon enthält ein Token.
-- Das Add-on ist für Archicad 28 gebaut; andere Hauptversionen laden es nicht.
+- Jedes Paket ist für eine Hauptversion gebaut (Archicad 28 oder Archicad 30); andere
+  Hauptversionen laden es nicht. „Über“ und der Fuß der Palette nennen die Fassung, etwa
+  „Build 7f9ca06 vom 11.12.2026 · Archicad 30“.

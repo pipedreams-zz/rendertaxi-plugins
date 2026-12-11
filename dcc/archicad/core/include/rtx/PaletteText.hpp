@@ -83,6 +83,14 @@ std::vector<std::string> LayoutInfoLines (const std::vector<InfoParagraph>& para
  */
 std::string BuildLine (const std::string& commit, const std::string& compileDate);
 
+/**
+ * Die Build-Zeile mit der Archicad-Hauptversion, für die gebaut wurde (RTX-A-014):
+ * „Build 7f9ca06 vom 08.10.2026 · Archicad 30". `archicadTarget` ist `RTX_ARCHICAD_TARGET`
+ * aus `cmake/Addon.cmake`; leer ergibt dieselbe Zeile wie ohne.
+ */
+std::string BuildLine (const std::string& commit, const std::string& compileDate,
+					   const std::string& archicadTarget);
+
 /** `__DATE__` („Oct  8 2026") als „08.10.2026"; Unlesbares bleibt, wie es ist. */
 std::string FormatCompileDate (const std::string& compileDate);
 
