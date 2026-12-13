@@ -59,7 +59,7 @@ jobs:
         shell: bash
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
       - name: DevKit laden
@@ -78,7 +78,7 @@ jobs:
           mkdir -p vcpkg-cache
           echo "VCPKG_ROOT_DIR=$(cd vcpkg && pwd -W)" >> "$GITHUB_ENV"
           echo "VCPKG_DEFAULT_BINARY_CACHE=$(cd vcpkg-cache && pwd -W)" >> "$GITHUB_ENV"
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           path: vcpkg-cache
           key: vcpkg-${{ env.VCPKG_REF }}-${{ env.VCPKG_TRIPLET }}-curl
@@ -129,7 +129,7 @@ jobs:
           find build -name "rendertaxi.apx" -print
           mkdir -p out && cp "$(find build -name rendertaxi.apx | head -1)" out/rendertaxi.apx
           ls -l out
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: rendertaxi-archicad${{ matrix.archicad }}-windows
           path: out/rendertaxi.apx

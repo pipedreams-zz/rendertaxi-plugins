@@ -26,11 +26,11 @@ jobs:
       - uses: actions/checkout@v5
       # Je Archicad-Hauptversion eine .apx (RTX-A-014); scripts/pack.sh prüft, dass jede
       # Version aus cmake/Addon.cmake eine hat.
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: rendertaxi-archicad28-windows
           path: dcc/archicad/dist/archicad28/win
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: rendertaxi-archicad30-windows
           path: dcc/archicad/dist/archicad30/win
